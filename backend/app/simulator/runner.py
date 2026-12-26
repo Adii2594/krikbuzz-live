@@ -7,6 +7,7 @@ from app.core.config import settings
 from app.db.session import SessionLocal
 from app.models import Match
 from app.simulator.engine import DEMO_ID, bowl_next_ball
+from app.ws.hub import hub
 
 logger = logging.getLogger("krikbuzz")
 MAX_INTERVAL = 2.5  # leaves headroom for "a ball at least every 3 seconds"
@@ -51,6 +52,7 @@ class Simulator:
             started = clock.time()
             try:
                 await asyncio.to_thread(bowl_next_ball, self.rng)
+                hub.notify(DEMO_ID)  # the ball is already committed
             except Exception:
                 logger.exception("Simulator could not bowl a ball; will retry")
             wait = max(0, interval - (clock.time() - started))

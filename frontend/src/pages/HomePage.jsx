@@ -7,7 +7,7 @@ import useMatchSocket from '../hooks/useMatchSocket.js'
 export default function HomePage() {
   const { user, logout } = useAuth()
   const [apiStatus, setApiStatus] = useState('checking')
-  const socketStatus = useMatchSocket('demo')
+  const { status, balls, lastSeq, connect, disconnect } = useMatchSocket('demo')
 
   useEffect(() => {
     api
@@ -35,7 +35,19 @@ export default function HomePage() {
       </nav>
       <div className="mt-6 space-y-2 rounded-xl border border-slate-800 p-4">
         <p>REST API: <strong>{apiStatus}</strong></p>
-        <p>WebSocket: <strong>{socketStatus}</strong></p>
+        <p>WebSocket: <strong>{status}</strong></p>
+        <p>Last seq: <strong>{lastSeq ?? '-'}</strong></p>
+        <button
+          onClick={status === 'Disconnected' ? connect : disconnect}
+          className="rounded-lg bg-emerald-600 px-3 py-2"
+        >
+          {status === 'Disconnected' ? 'Reconnect' : 'Disconnect'}
+        </button>
+        <ul className="space-y-1 text-sm text-slate-300">
+          {balls.slice(-10).reverse().map((b) => (
+            <li key={b.seq}>#{b.seq} · {b.data.commentary}</li>
+          ))}
+        </ul>
       </div>
     </main>
   )
