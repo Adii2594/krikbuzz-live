@@ -1,38 +1,55 @@
-from typing import TYPE_CHECKING
+import uuid
+from datetime import datetime, timezone
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import relationship
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from app.db.base import Base, TimestampMixin
-
-if TYPE_CHECKING:
-    from app.models.match import Match
+from app.core.database import Base
 
 
-class Ball(TimestampMixin, Base):
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Ball(Base):
     __tablename__ = "balls"
     __table_args__ = (
-        UniqueConstraint("match_id", "seq"),
-        CheckConstraint("seq > 0 AND over_no >= 0 AND ball_no >= 1", name="position"),
-        CheckConstraint("runs_bat >= 0 AND extra_runs >= 0", name="runs"),
+        UniqueConstraint("match_id", "seq", name="uq_balls_match_seq"),
+        Index("ix_balls_match_seq", "match_id", "seq"),
+        Index("ix_balls_match_innings_over", "match_id", "innings", "over_number"),
+        CheckConstraint("runs >= 0", name="ck_balls_runs_non_negative"),
+        CheckConstraint("extras >= 0", name="ck_balls_extras_non_negative"),
+        CheckConstraint("wickets >= 0", name="ck_balls_wickets_non_negative"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    match_id: Mapped[str] = mapped_column(ForeignKey("matches.id", ondelete="CASCADE"))
-    seq: Mapped[int]
-    game_no: Mapped[int]
-    innings: Mapped[int]
-    over_no: Mapped[int]
-    ball_no: Mapped[int]
-    striker: Mapped[str] = mapped_column(String(60))
-    non_striker: Mapped[str] = mapped_column(String(60))
-    bowler: Mapped[str] = mapped_column(String(60))
-    runs_bat: Mapped[int] = mapped_column(default=0)
-    extra_type: Mapped[str | None] = mapped_column(String(10))
-    extra_runs: Mapped[int] = mapped_column(default=0)
-    is_wicket: Mapped[bool] = mapped_column(default=False)
-    wicket_type: Mapped[str | None] = mapped_column(String(20))
-    dismissed: Mapped[str | None] = mapped_column(String(60))
-    commentary: Mapped[str] = mapped_column(Text, default="")
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    match_id = Column(String(64), ForeignKey("matches.id", ondelete="CASCADE"), nullable=False, index=True)
+    seq = Column(Integer, nullable=False)
+    innings = Column(Integer, nullable=False)
+    over_number = Column(Integer, nullable=False)
+    ball_number = Column(Integer, nullable=False)
+    runs = Column(Integer, nullable=False, default=0)
+    extras = Column(Integer, nullable=False, default=0)
+    extra_type = Column(String(20), nullable=True)  # wide, no_ball, bye, leg_bye
+    wickets = Column(Integer, nullable=False, default=0)
+    is_legal = Column(Boolean, nullable=False, default=True)
+    batter_name = Column(String(100), nullable=True)
+    non_striker_name = Column(String(100), nullable=True)
+    bowler_name = Column(String(100), nullable=True)
+    wicket_player = Column(String(100), nullable=True)
+    wicket_kind = Column(String(40), nullable=True)
+    commentary = Column(Text, nullable=False, default="")
+    commentary_source = Column(String(20), nullable=False, default="fallback")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
-    match: Mapped["Match"] = relationship(back_populates="balls")
+    match = relationship("Match", back_populates="balls")

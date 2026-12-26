@@ -1,25 +1,47 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
-import { useAuth } from './context/AuthContext.jsx'
-import AdminPage from './pages/AdminPage.jsx'
-import AuthPage from './pages/AuthPage.jsx'
-import HomePage from './pages/HomePage.jsx'
-import NotFoundPage from './pages/NotFoundPage.jsx'
-
-// Hiding the page is only for convenience. The server enforces the role.
-function AdminOnly({ children }) {
-  const { user, loading } = useAuth()
-  if (loading) return <p className="p-6">Loading…</p>
-  return user?.role === 'admin' ? children : <Navigate to="/" replace />
-}
+import { Route, Routes } from "react-router-dom";
+import Sidebar, { TopBar } from "./components/Sidebar";
+import ProtectedRoute from "./components/ProtectedRoute";
+import HomePage from "./pages/HomePage";
+import LoginPage from "./pages/LoginPage";
+import SignupPage from "./pages/SignupPage";
+import MatchCentrePage from "./pages/MatchCentrePage";
+import LeaderboardPage from "./pages/LeaderboardPage";
+import ProfilePage from "./pages/ProfilePage";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/login" element={<AuthPage key="login" mode="login" />} />
-      <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
-      <Route path="/admin" element={<AdminOnly><AdminPage /></AdminOnly>} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
-  )
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#040b22]">
+      <Sidebar />
+      <div className="flex-1 min-w-0">
+      <TopBar />
+      <main className="flex-1 w-full px-4 pb-6">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/matches/:matchId" element={<MatchCentrePage />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute adminOnly>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<HomePage />} />
+        </Routes>
+      </main>
+      </div>
+    </div>
+  );
 }

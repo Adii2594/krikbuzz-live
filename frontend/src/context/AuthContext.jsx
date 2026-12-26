@@ -1,39 +1,83 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import api from '../api/client.js'
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { authApi, TOKEN_KEY } from "../api/client";
 
-const AuthContext = createContext(null)
+const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')))
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
+  const [loading, setLoading] = useState(true);
+
+  const refreshProfile = useCallback(async () => {
+    const stored = localStorage.getItem(TOKEN_KEY);
+    if (!stored) {
+      setUser(null);
+      setLoading(false);
+      return null;
+    }
+    try {
+      const profile = await authApi.me();
+      setUser(profile);
+      return profile;
+    } catch {
+      localStorage.removeItem(TOKEN_KEY);
+      setToken(null);
+      setUser(null);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (!localStorage.getItem('token')) return
-    api
-      .get('/api/auth/me')
-      .then((res) => setUser(res.data))
-      .catch((err) => {
-        if (err.response?.status === 401) localStorage.removeItem('token')
-      })
-      .finally(() => setLoading(false))
-  }, [])
+    refreshProfile();
+  }, [refreshProfile]);
 
-  async function authenticate(path, body) {
-    const { data } = await api.post(path, body)
-    localStorage.setItem('token', data.access_token)
-    setUser(data.user)
-  }
+  const login = useCallback(async (email, password) => {
+    const data = await authApi.login({ email, password });
+    localStorage.setItem(TOKEN_KEY, data.access_token);
+    setToken(data.access_token);
+    setUser(data.user);
+    return data.user;
+  }, []);
 
-  function logout() {
-    localStorage.removeItem('token')
-    setUser(null)
-  }
+  const signup = useCallback(async (name, email, password) => {
+    const data = await authApi.signup({ name, email, password });
+    localStorage.setItem(TOKEN_KEY, data.access_token);
+    setToken(data.access_token);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setToken(null);
+    setUser(null);
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, authenticate, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        loading,
+        isAuthenticated: Boolean(user),
+        isAdmin: user?.role === "admin",
+        login,
+        signup,
+        logout,
+        refreshProfile,
+      }}
+    >
       {children}
     </AuthContext.Provider>
-  )
+  );
 }
 
-export const useAuth = () => useContext(AuthContext)
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth must be used inside AuthProvider");
+  }
+  return ctx;
+}

@@ -1,5 +1,47 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-body {
-  @apply min-h-screen bg-slate-950 text-slate-100;
+@layer base {
+  body {
+    @apply bg-navy-950 text-slate-100 font-sans min-h-screen;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.12), transparent),
+      radial-gradient(ellipse 60% 40% at 95% 10%, rgba(56, 189, 248, 0.06), transparent);
+  }
+}
+
+@layer components {
+  .card-surface {
+    @apply bg-navy-900/90 border border-navy-700/70 rounded-2xl backdrop-blur-sm;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-pitch-500 px-4 py-2.5 text-sm font-semibold text-navy-950 transition hover:bg-pitch-400 focus:outline-none focus:ring-2 focus:ring-pitch-400/60 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-navy-600 bg-navy-800/80 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-pitch-500/60 hover:bg-navy-700/80 focus:outline-none focus:ring-2 focus:ring-pitch-500/40 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .input-field {
+    @apply w-full rounded-xl border border-navy-700 bg-navy-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition focus:border-pitch-500 focus:outline-none focus:ring-2 focus:ring-pitch-500/30;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0a1120;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e2e4d;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2a3f66;
 }

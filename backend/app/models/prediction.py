@@ -1,33 +1,67 @@
-from typing import TYPE_CHECKING
+import uuid
+from datetime import datetime, timezone
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import relationship
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from app.db.base import Base, TimestampMixin
-
-if TYPE_CHECKING:
-    from app.models.match import Match
-    from app.models.user import User
+from app.core.database import Base
 
 
-class Prediction(TimestampMixin, Base):
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Prediction(Base):
     __tablename__ = "predictions"
     __table_args__ = (
-        UniqueConstraint("user_id", "match_id", "game_no", "innings", "over_no"),
-        CheckConstraint("runs_bucket IN ('0-5', '6-10', '11+')", name="runs_bucket"),
-        CheckConstraint("points >= 0 AND over_no >= 0", name="points"),
+        UniqueConstraint(
+            "user_id",
+            "match_id",
+            "innings",
+            "over_number",
+            name="uq_predictions_user_match_innings_over",
+        ),
+        Index("ix_predictions_match_innings_over", "match_id", "innings", "over_number"),
+        CheckConstraint("bucket IN ('0-5', '6-10', '11+')", name="ck_predictions_bucket"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    match_id: Mapped[str] = mapped_column(ForeignKey("matches.id", ondelete="CASCADE"), index=True)
-    game_no: Mapped[int]
-    innings: Mapped[int]
-    over_no: Mapped[int]
-    runs_bucket: Mapped[str] = mapped_column(String(5))
-    wicket_guess: Mapped[bool]
-    points: Mapped[int] = mapped_column(default=0)
-    is_settled: Mapped[bool] = mapped_column(default=False)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    match_id = Column(String(64), ForeignKey("matches.id", ondelete="CASCADE"), nullable=False, index=True)
+    innings = Column(Integer, nullable=False)
+    over_number = Column(Integer, nullable=False)
+    bucket = Column(String(10), nullable=False)
+    actual_runs = Column(Integer, nullable=True)
+    actual_bucket = Column(String(10), nullable=True)
+    points = Column(Integer, nullable=True)
+    status = Column(String(20), nullable=False, default="pending")  # pending | scored
+    created_at = Column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    scored_at = Column(DateTime(timezone=True), nullable=True)
 
-    user: Mapped["User"] = relationship(back_populates="predictions")
-    match: Mapped["Match"] = relationship(back_populates="predictions")
+    user = relationship("User", back_populates="predictions")
+    match = relationship("Match", back_populates="predictions")
+
+
+class OverScore(Base):
+    """Tracks completed overs that have already been scored to guarantee idempotency."""
+
+    __tablename__ = "over_scores"
+    __table_args__ = (
+        UniqueConstraint("match_id", "innings", "over_number", name="uq_over_scores_match_innings_over"),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    match_id = Column(String(64), ForeignKey("matches.id", ondelete="CASCADE"), nullable=False, index=True)
+    innings = Column(Integer, nullable=False)
+    over_number = Column(Integer, nullable=False)
+    total_runs = Column(Integer, nullable=False)
+    bucket = Column(String(10), nullable=False)
+    scored_at = Column(DateTime(timezone=True), nullable=False, default=_utcnow)

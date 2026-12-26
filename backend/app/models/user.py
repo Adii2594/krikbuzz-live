@@ -1,34 +1,27 @@
-from enum import StrEnum
-from typing import TYPE_CHECKING
+import uuid
+from datetime import datetime, timezone
+from sqlalchemy import Column, DateTime, String, CheckConstraint
+from sqlalchemy.orm import relationship
 
-from sqlalchemy import CheckConstraint, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from app.db.base import Base, TimestampMixin
-
-if TYPE_CHECKING:
-    from app.models.chat_message import ChatMessage
-    from app.models.prediction import Prediction
+from app.core.database import Base
 
 
-class UserRole(StrEnum):
-    FAN = "fan"
-    ADMIN = "admin"
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
 
 
-class User(TimestampMixin, Base):
+class User(Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("role IN ('fan', 'admin')", name="role"),)
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(String(30), unique=True)
-    email: Mapped[str] = mapped_column(String(255), unique=True)
-    password_hash: Mapped[str] = mapped_column(String(255))
-    role: Mapped[str] = mapped_column(String(10), default=UserRole.FAN)
-
-    predictions: Mapped[list["Prediction"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
+    __table_args__ = (
+        CheckConstraint("role IN ('fan', 'admin')", name="ck_users_role"),
     )
-    messages: Mapped[list["ChatMessage"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
-    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String(120), nullable=False)
+    email = Column(String(255), unique=True, index=True, nullable=False)
+    hashed_password = Column(String(255), nullable=False)
+    role = Column(String(20), nullable=False, default="fan", index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+    predictions = relationship("Prediction", back_populates="user", cascade="all, delete-orphan")
+    chat_messages = relationship("ChatMessage", back_populates="user", cascade="all, delete-orphan")
