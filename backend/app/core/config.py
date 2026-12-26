@@ -17,7 +17,8 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:5173"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
-    ball_interval_seconds: float = Field(default=5, gt=0)
+    ball_interval_seconds: float = Field(default=2.5, gt=0)
+    simulator_autostart: bool = True
 
 
 settings = Settings()
