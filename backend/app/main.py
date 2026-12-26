@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, auth, health, matches
+from app.api import admin, auth, health, matches, predictions
 from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.simulator.engine import ensure_demo_match
@@ -21,7 +21,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await simulator.stop(pause=False)
 
 
-app = FastAPI(title="Krikbuzz Live API", version="0.4.0", lifespan=lifespan)
+app = FastAPI(title="Krikbuzz Live API", version="0.6.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -35,4 +35,5 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(matches.router)
+app.include_router(predictions.router)
 app.include_router(ws_routes.router)

@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.db.session import SessionLocal
 from app.models import Ball, Match
+from app.services.predictions import settle
+from app.simulator.lock import match_lock
 from app.simulator.rules import batters_at_crease, is_legal, random_outcome, summarise
 
 DEMO_ID = "demo"
@@ -46,7 +48,7 @@ def innings_over(match: Match, score: dict) -> bool:
 
 
 def bowl_next_ball(rng: random.Random) -> int:
-    with SessionLocal.begin() as db:
+    with match_lock, SessionLocal.begin() as db:
         match = db.get(Match, DEMO_ID, with_for_update=True)
         balls = innings_balls(db, match)
         score = summarise(balls)
@@ -85,6 +87,7 @@ def bowl_next_ball(rng: random.Random) -> int:
         match.legal_balls = score["legal_balls"]
         finished = match.innings == 2 and innings_over(match, score)
         match.status = "completed" if finished else "live"
+        settle(db, match, [*balls, ball])  # same transaction as the ball
         return match.last_seq
 
 

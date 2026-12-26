@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/client.js'
+import Leaderboard from '../components/leaderboard/Leaderboard.jsx'
+import PredictionPanel from '../components/predictions/PredictionPanel.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import useMatchSocket from '../hooks/useMatchSocket.js'
 
@@ -49,6 +51,8 @@ export default function HomePage() {
           ))}
         </ul>
       </div>
+      <PredictionPanel refresh={lastSeq} />
+      <Leaderboard refresh={lastSeq} />
     </main>
   )
 }

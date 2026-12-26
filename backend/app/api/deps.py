@@ -32,3 +32,9 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != UserRole.ADMIN:
         raise HTTPException(403, "Admin access only")
     return user
+
+
+def require_fan(user: User = Depends(get_current_user)) -> User:
+    if user.role != UserRole.FAN:
+        raise HTTPException(403, "Only fans can make predictions")
+    return user
